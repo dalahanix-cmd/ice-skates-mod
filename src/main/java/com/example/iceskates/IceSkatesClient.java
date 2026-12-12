@@ -2,6 +2,7 @@ package com.example.iceskates;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -119,7 +120,6 @@ public class IceSkatesClient {
 
     @net.neoforged.fml.common.EventBusSubscriber(modid = IceSkatesMod.MODID, value = Dist.CLIENT)
     public static class PlayerClientEvents {
-        // Полностью отключаем клавиши влево (A), вправо (D) и назад (S), когда игрок в коньках на льду
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
             Player player = event.getEntity();
@@ -137,13 +137,12 @@ public class IceSkatesClient {
             }
         }
 
-        // Замедляем анимацию самих ног скина игрока
         @SubscribeEvent
         public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
             if (event.getEntity() instanceof Player player && player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
                 BlockState under = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
                 if (under.is(BlockTags.ICE) && player.onGround()) {
-                    if (event.getRenderer().getModel() instanceof HumanoidModel<?> playerModel) {
+                    if (event.getRenderer().getModel() instanceof PlayerModel<?> playerModel) {
                         float age = player.tickCount + event.getPartialTick();
                         if (player.zza > 0) {
                             float slowWave = Mth.sin(age * 0.14F) * 0.32F;
