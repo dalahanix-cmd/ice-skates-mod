@@ -38,7 +38,6 @@ jobs:
           D = (110, 115, 125, 255)
           L = (210, 225, 240, 255)
 
-          # 1. Иконка коньков в инвентаре (слой 0 - окрашиваемый ботинок)
           boot = [[T]*16 for _ in range(16)]
           for y in range(3, 12):
               for x in range(4, 9):
@@ -48,7 +47,6 @@ jobs:
                   boot[y][x] = W
           make_png("src/main/resources/assets/iceskates/textures/item/ice_skates.png", 16, 16, boot)
 
-          # 2. Иконка коньков в инвентаре (слой 1 - неокрашиваемое стальное лезвие и шнурки)
           overlay = [[T]*16 for _ in range(16)]
           for y in:
               overlay[y][8] = G
@@ -59,11 +57,9 @@ jobs:
           overlay[12][13] = L
           make_png("src/main/resources/assets/iceskates/textures/item/ice_skates_overlay.png", 16, 16, overlay)
 
-          # 3. Текстура 3D-модели на ногах (слой 1 - окрашиваемый ботинок 64x32)
           armor_base = [[W]*64 for _ in range(32)]
           make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1.png", 64, 32, armor_base)
 
-          # 4. Текстура 3D-модели на ногах (слой 2 - стальное лезвие и стойки 64x32)
           armor_over = [[T]*64 for _ in range(32)]
           for y in range(16, 32):
               for x in range(0, 32):
