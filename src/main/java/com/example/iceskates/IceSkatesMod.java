@@ -128,14 +128,14 @@ public class IceSkatesMod {
             Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
 
             // Чем выше скорость, тем тяжелее заложить поворот (от 12% на старте до 4% на максимуме)
-            double turnWeight = Math.max(0.04, 0.12 - currentSpeed * 0.09);
+            double turnWeight = Math.max(0.015, 0.045 - currentSpeed * 0.035);
             Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
 
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
         } else if (currentSpeed > 0.015) {
             // 3. Накат по инерции — лезвие очень плавно тянет в сторону взгляда по широкой дуге
             Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
-            double turnWeight = Math.max(0.035, 0.09 - currentSpeed * 0.07);
+            double turnWeight = Math.max(0.012, 0.035 - currentSpeed * 0.028);
             Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
             double glideSpeed = currentSpeed * 0.986;
 
