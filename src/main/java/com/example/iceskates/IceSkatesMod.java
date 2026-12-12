@@ -88,13 +88,12 @@ public class IceSkatesMod {
         double currentSpeed = Math.hypot(motion.x, motion.z);
 
         double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
-        double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.036 : 0.028;
+        double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.032 : 0.025;
 
-        // Вектор взгляда мыши (используем getYHeadRot для мгновенного отклика на мышь)
         float yawRad = (float) Math.toRadians(player.getYHeadRot());
         Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
 
-        // 1. Торможение на Shift
+        // 1. Уверенный, но плавный тормоз на Shift
         if (player.isShiftKeyDown()) {
             if (currentSpeed > 0.02) {
                 double brakeFactor = 0.91;
@@ -123,19 +122,22 @@ public class IceSkatesMod {
             return;
         }
 
-        // 2. Разгон на W + отзывчивое руление мышью
+        // 2. Разгон на W + очень широкие и тяжёлые повороты мышью
         if (player.zza > 0) {
             double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
             Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
 
-            // Лезвия уверенно ведут персонажа в сторону взгляда мыши (55% курс мыши + 45% плавность дуги)
-            Vec3 blendedDir = currentDir.scale(0.45).add(lookDir.scale(0.55)).normalize();
+            // Чем выше скорость, тем тяжелее заложить поворот (от 12% на старте до 4% на максимуме)
+            double turnWeight = Math.max(0.04, 0.12 - currentSpeed * 0.09);
+            Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
+
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
         } else if (currentSpeed > 0.015) {
-            // 3. Накат по инерции — мышью можно закладывать любые дуги и развороты без потери скорости
+            // 3. Накат по инерции — лезвие очень плавно тянет в сторону взгляда по широкой дуге
             Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
-            Vec3 glideDir = currentDir.scale(0.55).add(lookDir.scale(0.45)).normalize();
-            double glideSpeed = currentSpeed * 0.985;
+            double turnWeight = Math.max(0.035, 0.09 - currentSpeed * 0.07);
+            Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
+            double glideSpeed = currentSpeed * 0.986;
 
             player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
         }
