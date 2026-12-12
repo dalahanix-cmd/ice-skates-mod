@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -90,9 +90,11 @@ public class IceSkatesMod {
         double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
         double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.036 : 0.028;
 
-        float yawRad = (float) Math.toRadians(player.getYRot());
+        // Вектор взгляда мыши (используем getYHeadRot для мгновенного отклика на мышь)
+        float yawRad = (float) Math.toRadians(player.getYHeadRot());
         Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
 
+        // 1. Торможение на Shift
         if (player.isShiftKeyDown()) {
             if (currentSpeed > 0.02) {
                 double brakeFactor = 0.91;
@@ -121,20 +123,24 @@ public class IceSkatesMod {
             return;
         }
 
+        // 2. Разгон на W + отзывчивое руление мышью
         if (player.zza > 0) {
             double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
             Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
 
-            Vec3 blendedDir = currentDir.scale(0.84).add(lookDir.scale(0.16)).normalize();
+            // Лезвия уверенно ведут персонажа в сторону взгляда мыши (55% курс мыши + 45% плавность дуги)
+            Vec3 blendedDir = currentDir.scale(0.45).add(lookDir.scale(0.55)).normalize();
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
         } else if (currentSpeed > 0.015) {
+            // 3. Накат по инерции — мышью можно закладывать любые дуги и развороты без потери скорости
             Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
-            Vec3 glideDir = currentDir.scale(0.90).add(lookDir.scale(0.10)).normalize();
+            Vec3 glideDir = currentDir.scale(0.55).add(lookDir.scale(0.45)).normalize();
             double glideSpeed = currentSpeed * 0.985;
 
             player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
         }
 
+        // Лёгкая снежная пыль при скольжении
         if (player.level().isClientSide && currentSpeed > 0.25 && player.getRandom().nextFloat() < 0.35F) {
             player.level().addParticle(
                     ParticleTypes.SNOWFLAKE,
