@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -90,14 +90,11 @@ public class IceSkatesMod {
         double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
         double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.036 : 0.028;
 
-        // Направление взгляда мыши (клавиши A, S, D для движения отключены)
         float yawRad = (float) Math.toRadians(player.getYRot());
         Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
 
-        // 1. Уверенный, но не мгновенный тормоз на Shift
         if (player.isShiftKeyDown()) {
             if (currentSpeed > 0.02) {
-                // Коэффициент 0.91 гасит скорость быстро и плавно (около 0.8-1 сек с максималки), без резкого рывка
                 double brakeFactor = 0.91;
                 player.setDeltaMovement(motion.x * brakeFactor, motion.y, motion.z * brakeFactor);
 
@@ -124,7 +121,6 @@ public class IceSkatesMod {
             return;
         }
 
-        // 2. Разгон только клавишей W + повороты за мышью
         if (player.zza > 0) {
             double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
             Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
@@ -132,7 +128,6 @@ public class IceSkatesMod {
             Vec3 blendedDir = currentDir.scale(0.84).add(lookDir.scale(0.16)).normalize();
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
         } else if (currentSpeed > 0.015) {
-            // 3. Длинный накат по инерции, когда W отпущена (включая нажатие S — оно просто не мешает)
             Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
             Vec3 glideDir = currentDir.scale(0.90).add(lookDir.scale(0.10)).normalize();
             double glideSpeed = currentSpeed * 0.985;
@@ -140,7 +135,6 @@ public class IceSkatesMod {
             player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
         }
 
-        // Лёгкие снежные частицы при быстром скольжении
         if (player.level().isClientSide && currentSpeed > 0.25 && player.getRandom().nextFloat() < 0.35F) {
             player.level().addParticle(
                     ParticleTypes.SNOWFLAKE,
