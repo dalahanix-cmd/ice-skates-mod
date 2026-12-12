@@ -28,10 +28,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 @Mod(IceSkatesMod.MODID)
 public class IceSkatesMod {
     public static final String MODID = "iceskates";
+
+    // Храним реальную скорость наката для каждого игрока, чтобы Minecraft не гасил её своим трением
+    private static final Map<Player, Double> SKATE_SPEED = new WeakHashMap<>();
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, MODID);
@@ -76,16 +81,25 @@ public class IceSkatesMod {
     private void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (!player.getInventory().getArmor(0).is(ICE_SKATES.get())) {
+            SKATE_SPEED.remove(player);
             return;
         }
 
         BlockState blockUnder = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
         if (!blockUnder.is(BlockTags.ICE) || !player.onGround()) {
+            SKATE_SPEED.remove(player);
             return;
         }
 
         Vec3 motion = player.getDeltaMovement();
-        double currentSpeed = Math.hypot(motion.x, motion.z);
+        double actualSpeed = Math.hypot(motion.x, motion.z);
+
+        // Если игрок врезался в стену или блок — сбрасываем накопленную скорость
+        if (player.horizontalCollision) {
+            SKATE_SPEED.put(player, actualSpeed);
+        }
+
+        double currentSpeed = SKATE_SPEED.getOrDefault(player, actualSpeed);
 
         double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
         double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.032 : 0.025;
@@ -93,13 +107,16 @@ public class IceSkatesMod {
         float yawRad = (float) Math.toRadians(player.getYHeadRot());
         Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
 
-        // 1. Уверенный, но плавный тормоз на Shift
+        // 1. Торможение на Shift
         if (player.isShiftKeyDown()) {
             if (currentSpeed > 0.02) {
-                double brakeFactor = 0.91;
-                player.setDeltaMovement(motion.x * brakeFactor, motion.y, motion.z * brakeFactor);
+                double brakeSpeed = currentSpeed * 0.91;
+                SKATE_SPEED.put(player, brakeSpeed);
 
-                if (player.level().isClientSide && currentSpeed > 0.08) {
+                Vec3 dir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+                player.setDeltaMovement(dir.x * brakeSpeed, motion.y, dir.z * brakeSpeed);
+
+                if (player.level().isClientSide && brakeSpeed > 0.08) {
                     for (int i = 0; i < 2; i++) {
                         player.level().addParticle(
                                 ParticleTypes.SNOWFLAKE,
@@ -117,31 +134,35 @@ public class IceSkatesMod {
                     }
                 }
             } else {
+                SKATE_SPEED.put(player, 0.0);
                 player.setDeltaMovement(0, motion.y, 0);
             }
             return;
         }
 
-        // 2. Разгон на W + очень широкие и тяжёлые повороты мышью
+        // 2. Разгон на W + тяжёлые широкие повороты мышью
         if (player.zza > 0) {
             double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
-            Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
+            SKATE_SPEED.put(player, newSpeed);
 
-            // Чем выше скорость, тем тяжелее заложить поворот (от 12% на старте до 4% на максимуме)
-            double turnWeight = Math.max(0.07, 0.020 - currentSpeed * 0.013);
+            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+            double turnWeight = Math.max(0.015, 0.045 - newSpeed * 0.035);
             Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
 
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
         } else if (currentSpeed > 0.015) {
-            // 3. Накат по инерции — лезвие очень плавно тянет в сторону взгляда по широкой дуге
-            Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
-            double turnWeight = Math.max(0.005, 0.018 - currentSpeed * 0.014);
-            Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
-            double friction = blockUnder.is(Blocks.BLUE_ICE) ? 0.998 : 0.996;
+            // 3. Настоящий долгий накат по инерции после отпускания W
+            double friction = blockUnder.is(Blocks.BLUE_ICE) ? 0.996 : 0.993;
             double glideSpeed = currentSpeed * friction;
+            SKATE_SPEED.put(player, glideSpeed);
 
+            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+            double turnWeight = Math.max(0.012, 0.035 - glideSpeed * 0.028);
+            Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
 
             player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
+        } else {
+            SKATE_SPEED.put(player, 0.0);
         }
 
         // Лёгкая снежная пыль при скольжении
