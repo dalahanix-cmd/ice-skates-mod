@@ -48,9 +48,9 @@ jobs:
           make_png("src/main/resources/assets/iceskates/textures/item/ice_skates.png", 16, 16, boot)
 
           overlay = [[T]*16 for _ in range(16)]
-          for y in:
+          for y in (4, 6, 8):
               overlay[y][8] = G
-          for x in:
+          for x in (5, 10):
               overlay[12][x] = D
           for x in range(3, 14):
               overlay[13][x] = L
