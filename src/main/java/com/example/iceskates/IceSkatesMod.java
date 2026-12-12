@@ -146,7 +146,7 @@ public class IceSkatesMod {
             SKATE_SPEED.put(player, newSpeed);
 
             Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
-            double turnWeight = Math.max(0.015, 0.045 - newSpeed * 0.035);
+            double turnWeight = Math.max(0.026, 0.065 - newSpeed * 0.045);
             Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
 
             player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
@@ -157,7 +157,7 @@ public class IceSkatesMod {
             SKATE_SPEED.put(player, glideSpeed);
 
             Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
-            double turnWeight = Math.max(0.012, 0.035 - glideSpeed * 0.028);
+            double turnWeight = Math.max(0.022, 0.055 - glideSpeed * 0.038);
             Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
 
             player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
