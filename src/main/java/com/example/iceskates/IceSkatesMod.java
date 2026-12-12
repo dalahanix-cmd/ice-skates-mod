@@ -1,21 +1,20 @@
 package com.example.iceskates;
 
 import net.minecraft.Util;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -25,7 +24,7 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.registries.DeferredRegister;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -37,7 +36,6 @@ public class IceSkatesMod {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, MODID);
 
-    // Материал коньков с поддержкой двух слоёв (окрашиваемый ботинок + стальное лезвие)
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SKATES_MATERIAL = ARMOR_MATERIALS.register("skates",
             () -> new ArmorMaterial(
                     Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
@@ -58,7 +56,6 @@ public class IceSkatesMod {
                     0.0F
             ));
 
-    // Регистрация самих коньков (слот ботинок)
     public static final DeferredItem<ArmorItem> ICE_SKATES = ITEMS.register("ice_skates",
             () -> new ArmorItem(SKATES_MATERIAL, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(15))));
 
@@ -76,7 +73,6 @@ public class IceSkatesMod {
         }
     }
 
-    // Физика катания по льду
     private void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (!player.getInventory().getArmor(0).is(ICE_SKATES.get())) {
@@ -84,30 +80,75 @@ public class IceSkatesMod {
         }
 
         BlockState blockUnder = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
-        if (blockUnder.is(BlockTags.ICE) && player.onGround()) {
-            Vec3 motion = player.getDeltaMovement();
-            double speed = Math.hypot(motion.x, motion.z);
+        if (!blockUnder.is(BlockTags.ICE) || !player.onGround()) {
+            return;
+        }
 
-            // Ускорение и сохранение инерции при движении по льду
-            if (player.zza != 0 || player.xxa != 0) {
-                if (speed < 0.75) {
-                    player.setDeltaMovement(motion.x * 1.12, motion.y, motion.z * 1.12);
+        Vec3 motion = player.getDeltaMovement();
+        double currentSpeed = Math.hypot(motion.x, motion.z);
+
+        double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
+        double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.036 : 0.028;
+
+        // Направление взгляда мыши (клавиши A, S, D для движения отключены)
+        float yawRad = (float) Math.toRadians(player.getYRot());
+        Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
+
+        // 1. Уверенный, но не мгновенный тормоз на Shift
+        if (player.isShiftKeyDown()) {
+            if (currentSpeed > 0.02) {
+                // Коэффициент 0.91 гасит скорость быстро и плавно (около 0.8-1 сек с максималки), без резкого рывка
+                double brakeFactor = 0.91;
+                player.setDeltaMovement(motion.x * brakeFactor, motion.y, motion.z * brakeFactor);
+
+                if (player.level().isClientSide && currentSpeed > 0.08) {
+                    for (int i = 0; i < 2; i++) {
+                        player.level().addParticle(
+                                ParticleTypes.SNOWFLAKE,
+                                player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.45,
+                                player.getY() + 0.05,
+                                player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.45,
+                                motion.x * 0.35 + (player.getRandom().nextDouble() - 0.5) * 0.12,
+                                0.06,
+                                motion.z * 0.35 + (player.getRandom().nextDouble() - 0.5) * 0.12
+                        );
+                    }
+                    if (player.tickCount % 5 == 0) {
+                        player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                                SoundEvents.SNOW_STEP, SoundSource.PLAYERS, 0.4F, 1.35F, false);
+                    }
                 }
-            } else if (speed > 0.02) {
-                // Плавное скольжение по инерции, когда клавиши отпущены
-                player.setDeltaMovement(motion.x * 0.96, motion.y, motion.z * 0.96);
+            } else {
+                player.setDeltaMovement(0, motion.y, 0);
             }
+            return;
+        }
 
-            // Частицы снежной крошки из-под лезвий на клиентской стороне
-            if (player.level().isClientSide && speed > 0.15 && player.getRandom().nextFloat() < 0.45F) {
-                player.level().addParticle(
-                        ParticleTypes.SNOWFLAKE,
-                        player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.4,
-                        player.getY() + 0.05,
-                        player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.4,
-                        -motion.x * 0.2, 0.05, -motion.z * 0.2
-                );
-            }
+        // 2. Разгон только клавишей W + повороты за мышью
+        if (player.zza > 0) {
+            double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
+            Vec3 currentDir = currentSpeed > 0.01 ? new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed) : lookDir;
+
+            Vec3 blendedDir = currentDir.scale(0.84).add(lookDir.scale(0.16)).normalize();
+            player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
+        } else if (currentSpeed > 0.015) {
+            // 3. Длинный накат по инерции, когда W отпущена (включая нажатие S — оно просто не мешает)
+            Vec3 currentDir = new Vec3(motion.x / currentSpeed, 0, motion.z / currentSpeed);
+            Vec3 glideDir = currentDir.scale(0.90).add(lookDir.scale(0.10)).normalize();
+            double glideSpeed = currentSpeed * 0.985;
+
+            player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
+        }
+
+        // Лёгкие снежные частицы при быстром скольжении
+        if (player.level().isClientSide && currentSpeed > 0.25 && player.getRandom().nextFloat() < 0.35F) {
+            player.level().addParticle(
+                    ParticleTypes.SNOWFLAKE,
+                    player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.3,
+                    player.getY() + 0.03,
+                    player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.3,
+                    -motion.x * 0.15, 0.03, -motion.z * 0.15
+            );
         }
     }
 }
