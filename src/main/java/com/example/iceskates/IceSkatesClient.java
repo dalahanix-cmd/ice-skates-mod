@@ -26,6 +26,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
@@ -41,31 +42,31 @@ public class IceSkatesClient {
             MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.25F), 0.0F);
             PartDefinition root = mesh.getRoot();
 
-            // Правый конёк: нижняя точка лезвия ровно на Y = 12.0F (не проваливается в лёд)
+            // Правый конёк: ботинок и подошва полностью закрывают ногу до Y = 12.2F, а лезвие идёт ниже (Y = 12.2..14.4F)
             root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                    // 1. Высокое голенище ботинка (окрашиваемое)
-                    .texOffs(0, 16).addBox(-2.0F, 5.2F, -2.0F, 4.0F, 4.3F, 4.0F, new CubeDeformation(0.32F))
-                    // 2. Выступающий носок ботинка вперёд (окрашиваемый)
-                    .texOffs(16, 16).addBox(-1.8F, 7.2F, -3.4F, 3.6F, 2.3F, 1.6F, new CubeDeformation(0.22F))
-                    // 3. Подошва и каблук (слой overlay - тёмная кожа/резина)
-                    .texOffs(32, 16).addBox(-2.1F, 9.7F, -3.5F, 4.2F, 0.8F, 5.7F)
-                    // 4. Передняя и задняя металлические стойки (стаканы)
-                    .texOffs(32, 24).addBox(-0.6F, 10.5F, -2.6F, 1.2F, 0.8F, 1.2F)
-                    .texOffs(32, 24).addBox(-0.6F, 10.5F, 0.8F, 1.2F, 0.8F, 1.2F)
-                    // 5. Тонкое стальное лезвие и загнутый передний носок (ровно по уровню земли Y=12.0)
-                    .texOffs(0, 26).addBox(-0.35F, 11.3F, -4.0F, 0.7F, 0.7F, 6.8F)
-                    .texOffs(16, 26).addBox(-0.35F, 10.7F, -4.4F, 0.7F, 0.8F, 0.6F),
+                    // 1. Высокое голенище ботинка (полностью закрывает голень и пятку)
+                    .texOffs(0, 16).addBox(-2.0F, 6.0F, -2.0F, 4.0F, 5.4F, 4.0F, new CubeDeformation(0.35F))
+                    // 2. Выступающий носок ботинка вперёд
+                    .texOffs(16, 16).addBox(-1.8F, 8.8F, -3.5F, 3.6F, 2.6F, 1.7F, new CubeDeformation(0.25F))
+                    // 3. Тёмная подошва с запасом снизу (полностью прячет ступню игрока)
+                    .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
+                    // 4. Две металлические стойки (стаканы)
+                    .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
+                    .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
+                    // 5. Стальное лезвие и загнутый передний носок
+                    .texOffs(0, 26).addBox(-0.35F, 13.5F, -4.1F, 0.7F, 0.9F, 7.0F)
+                    .texOffs(16, 26).addBox(-0.35F, 12.8F, -4.5F, 0.7F, 1.0F, 0.6F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
 
             // Левый конёк (зеркальная копия)
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                    .texOffs(0, 16).mirror().addBox(-2.0F, 5.2F, -2.0F, 4.0F, 4.3F, 4.0F, new CubeDeformation(0.32F))
-                    .texOffs(16, 16).mirror().addBox(-1.8F, 7.2F, -3.4F, 3.6F, 2.3F, 1.6F, new CubeDeformation(0.22F))
-                    .texOffs(32, 16).addBox(-2.1F, 9.7F, -3.5F, 4.2F, 0.8F, 5.7F)
-                    .texOffs(32, 24).addBox(-0.6F, 10.5F, -2.6F, 1.2F, 0.8F, 1.2F)
-                    .texOffs(32, 24).addBox(-0.6F, 10.5F, 0.8F, 1.2F, 0.8F, 1.2F)
-                    .texOffs(0, 26).addBox(-0.35F, 11.3F, -4.0F, 0.7F, 0.7F, 6.8F)
-                    .texOffs(16, 26).addBox(-0.35F, 10.7F, -4.4F, 0.7F, 0.8F, 0.6F),
+                    .texOffs(0, 16).mirror().addBox(-2.0F, 6.0F, -2.0F, 4.0F, 5.4F, 4.0F, new CubeDeformation(0.35F))
+                    .texOffs(16, 16).mirror().addBox(-1.8F, 8.8F, -3.5F, 3.6F, 2.6F, 1.7F, new CubeDeformation(0.25F))
+                    .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
+                    .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
+                    .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
+                    .texOffs(0, 26).addBox(-0.35F, 13.5F, -4.1F, 0.7F, 0.9F, 7.0F)
+                    .texOffs(16, 26).addBox(-0.35F, 12.8F, -4.5F, 0.7F, 1.0F, 0.6F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
 
             return LayerDefinition.create(mesh, 64, 32);
@@ -140,6 +141,22 @@ public class IceSkatesClient {
                         }
                     }
                 }
+            }
+        }
+
+        // Приподнимаем модель игрока на высоту лезвий (0.15 блока), чтобы лезвия стояли ровно на льду, а ноги не торчали снизу
+        @SubscribeEvent
+        public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
+            if (event.getEntity() instanceof Player player && player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
+                event.getPoseStack().pushPose();
+                event.getPoseStack().translate(0.0D, 0.15D, 0.0D);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onRenderLivingPost(RenderLivingEvent.Post<?, ?> event) {
+            if (event.getEntity() instanceof Player player && player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
+                event.getPoseStack().popPose();
             }
         }
     }
