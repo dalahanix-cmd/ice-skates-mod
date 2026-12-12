@@ -2,7 +2,6 @@ package com.example.iceskates;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,7 +13,6 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.FastColor;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,10 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
@@ -70,30 +68,7 @@ public class IceSkatesClient {
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
                 if (model == null) {
                     ModelPart part = Minecraft.getInstance().getEntityModels().bakeLayer(SKATES_LAYER);
-                    model = new HumanoidModel<LivingEntity>(part) {
-                        @Override
-                        public void setupAnim(LivingEntity living, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-                            super.setupAnim(living, limbSwing * 0.25F, limbSwingAmount * 0.45F, ageInTicks, netHeadYaw, headPitch);
-
-                            if (living instanceof Player p && p.onGround()) {
-                                BlockState under = p.level().getBlockState(p.getBlockPosBelowThatAffectsMyMovement());
-                                if (under.is(BlockTags.ICE)) {
-                                    if (p.zza > 0) {
-                                        float slowWave = Mth.sin(ageInTicks * 0.14F) * 0.32F;
-                                        this.rightLeg.xRot = slowWave;
-                                        this.leftLeg.xRot = -slowWave;
-                                        this.rightLeg.zRot = Math.max(0.0F, -slowWave * 0.35F);
-                                        this.leftLeg.zRot = Math.min(0.0F, -slowWave * 0.35F);
-                                    } else {
-                                        this.rightLeg.xRot = -0.08F;
-                                        this.leftLeg.xRot = 0.08F;
-                                        this.rightLeg.zRot = 0.04F;
-                                        this.leftLeg.zRot = -0.04F;
-                                    }
-                                }
-                            }
-                        }
-                    };
+                    model = new HumanoidModel<>(part);
                 }
                 return model;
             }
@@ -137,24 +112,20 @@ public class IceSkatesClient {
             }
         }
 
+        // Ограничиваем скорость анимации шага на клиенте до ритма спокойной ходьбы
         @SubscribeEvent
-        public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
-            if (event.getEntity() instanceof Player player && player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
-                BlockState under = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
-                if (under.is(BlockTags.ICE) && player.onGround()) {
-                    if (event.getRenderer().getModel() instanceof PlayerModel<?> playerModel) {
-                        float age = player.tickCount + event.getPartialTick();
-                        if (player.zza > 0) {
-                            float slowWave = Mth.sin(age * 0.14F) * 0.32F;
-                            playerModel.rightLeg.xRot = slowWave;
-                            playerModel.leftLeg.xRot = -slowWave;
-                            playerModel.rightPants.xRot = slowWave;
-                            playerModel.leftPants.xRot = -slowWave;
-                        } else {
-                            playerModel.rightLeg.xRot = -0.08F;
-                            playerModel.leftLeg.xRot = 0.08F;
-                            playerModel.rightPants.xRot = -0.08F;
-                            playerModel.leftPants.xRot = 0.08F;
+        public static void onClientTickPost(ClientTickEvent.Post event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) return;
+
+            for (Player player : mc.level.players()) {
+                if (player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
+                    BlockState under = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
+                    if (under.is(BlockTags.ICE) && player.onGround()) {
+                        // Если зажата W — шаг ровно как при спокойной ходьбе; если накат — ноги почти замирают
+                        float targetWalkSpeed = player.zza > 0 ? 0.22F : 0.03F;
+                        if (player.walkAnimation.speed() > targetWalkSpeed) {
+                            player.walkAnimation.setSpeed(targetWalkSpeed);
                         }
                     }
                 }
