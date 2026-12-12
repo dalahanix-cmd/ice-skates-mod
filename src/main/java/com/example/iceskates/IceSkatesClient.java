@@ -38,21 +38,34 @@ public class IceSkatesClient {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SKATES_LAYER, () -> {
-            MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.5F), 0.0F);
+            MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.25F), 0.0F);
             PartDefinition root = mesh.getRoot();
 
+            // Правый конёк: нижняя точка лезвия ровно на Y = 12.0F (не проваливается в лёд)
             root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                    .texOffs(0, 16).addBox(-2.0F, 6.0F, -2.0F, 4.0F, 6.0F, 4.0F, new CubeDeformation(0.55F))
-                    .texOffs(16, 16).addBox(-0.5F, 12.5F, -2.2F, 1.0F, 1.5F, 1.0F)
-                    .texOffs(16, 16).addBox(-0.5F, 12.5F, 1.2F, 1.0F, 1.5F, 1.0F)
-                    .texOffs(0, 26).addBox(-0.5F, 14.0F, -3.5F, 1.0F, 1.0F, 7.0F),
+                    // 1. Высокое голенище ботинка (окрашиваемое)
+                    .texOffs(0, 16).addBox(-2.0F, 5.2F, -2.0F, 4.0F, 4.3F, 4.0F, new CubeDeformation(0.32F))
+                    // 2. Выступающий носок ботинка вперёд (окрашиваемый)
+                    .texOffs(16, 16).addBox(-1.8F, 7.2F, -3.4F, 3.6F, 2.3F, 1.6F, new CubeDeformation(0.22F))
+                    // 3. Подошва и каблук (слой overlay - тёмная кожа/резина)
+                    .texOffs(32, 16).addBox(-2.1F, 9.7F, -3.5F, 4.2F, 0.8F, 5.7F)
+                    // 4. Передняя и задняя металлические стойки (стаканы)
+                    .texOffs(32, 24).addBox(-0.6F, 10.5F, -2.6F, 1.2F, 0.8F, 1.2F)
+                    .texOffs(32, 24).addBox(-0.6F, 10.5F, 0.8F, 1.2F, 0.8F, 1.2F)
+                    // 5. Тонкое стальное лезвие и загнутый передний носок (ровно по уровню земли Y=12.0)
+                    .texOffs(0, 26).addBox(-0.35F, 11.3F, -4.0F, 0.7F, 0.7F, 6.8F)
+                    .texOffs(16, 26).addBox(-0.35F, 10.7F, -4.4F, 0.7F, 0.8F, 0.6F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
 
+            // Левый конёк (зеркальная копия)
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                    .texOffs(0, 16).mirror().addBox(-2.0F, 6.0F, -2.0F, 4.0F, 6.0F, 4.0F, new CubeDeformation(0.55F))
-                    .texOffs(16, 16).addBox(-0.5F, 12.5F, -2.2F, 1.0F, 1.5F, 1.0F)
-                    .texOffs(16, 16).addBox(-0.5F, 12.5F, 1.2F, 1.0F, 1.5F, 1.0F)
-                    .texOffs(0, 26).addBox(-0.5F, 14.0F, -3.5F, 1.0F, 1.0F, 7.0F),
+                    .texOffs(0, 16).mirror().addBox(-2.0F, 5.2F, -2.0F, 4.0F, 4.3F, 4.0F, new CubeDeformation(0.32F))
+                    .texOffs(16, 16).mirror().addBox(-1.8F, 7.2F, -3.4F, 3.6F, 2.3F, 1.6F, new CubeDeformation(0.22F))
+                    .texOffs(32, 16).addBox(-2.1F, 9.7F, -3.5F, 4.2F, 0.8F, 5.7F)
+                    .texOffs(32, 24).addBox(-0.6F, 10.5F, -2.6F, 1.2F, 0.8F, 1.2F)
+                    .texOffs(32, 24).addBox(-0.6F, 10.5F, 0.8F, 1.2F, 0.8F, 1.2F)
+                    .texOffs(0, 26).addBox(-0.35F, 11.3F, -4.0F, 0.7F, 0.7F, 6.8F)
+                    .texOffs(16, 26).addBox(-0.35F, 10.7F, -4.4F, 0.7F, 0.8F, 0.6F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
 
             return LayerDefinition.create(mesh, 64, 32);
@@ -112,7 +125,6 @@ public class IceSkatesClient {
             }
         }
 
-        // Ограничиваем скорость анимации шага на клиенте до ритма спокойной ходьбы
         @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
@@ -122,7 +134,6 @@ public class IceSkatesClient {
                 if (player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
                     BlockState under = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
                     if (under.is(BlockTags.ICE) && player.onGround()) {
-                        // Если зажата W — шаг ровно как при спокойной ходьбе; если накат — ноги почти замирают
                         float targetWalkSpeed = player.zza > 0 ? 0.22F : 0.03F;
                         if (player.walkAnimation.speed() > targetWalkSpeed) {
                             player.walkAnimation.setSpeed(targetWalkSpeed);
