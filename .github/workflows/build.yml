@@ -33,38 +33,68 @@ jobs:
                   f.write(png)
 
           T = (0, 0, 0, 0)
-          W = (240, 240, 245, 255)
-          G = (180, 185, 195, 255)
-          D = (110, 115, 125, 255)
-          L = (210, 225, 240, 255)
+          # Градации для окрашиваемого слоя (серый/белый тон корректно умножается на любой цвет красителя)
+          W_LIGHT = (255, 255, 255, 255)
+          W_MID   = (220, 222, 228, 255)
+          W_DARK  = (175, 178, 188, 255)
 
+          # Неокрашиваемые детали (подошва, шнурки, стальное лезвие)
+          SOLE    = (45, 42, 48, 255)
+          LACE    = (245, 245, 250, 255)
+          LACE_BG = (90, 92, 100, 255)
+          STEEL   = (135, 148, 165, 255)
+          EDGE    = (215, 230, 245, 255)
+
+          # 1. Иконка коньков в инвентаре (слой 0 - окрашиваемый ботинок с объёмом)
           boot = [[T]*16 for _ in range(16)]
-          for y in range(3, 12):
+          for y in range(2, 11):
               for x in range(4, 9):
-                  boot[y][x] = W
-          for y in range(9, 12):
-              for x in range(9, 13):
-                  boot[y][x] = W
+                  boot[y][x] = W_DARK if (x == 4 or y == 2) else (W_LIGHT if x == 7 else W_MID)
+          for y in range(8, 11):
+              for x in range(9, 14):
+                  boot[y][x] = W_DARK if y == 10 else (W_LIGHT if y == 8 else W_MID)
           make_png("src/main/resources/assets/iceskates/textures/item/ice_skates.png", 16, 16, boot)
 
+          # 2. Иконка коньков в инвентаре (слой 1 - шнуровка, подошва, стойки и лезвие)
           overlay = [[T]*16 for _ in range(16)]
           for y in (4, 6, 8):
-              overlay[y][8] = G
-          for x in (5, 10):
-              overlay[12][x] = D
-          for x in range(3, 14):
-              overlay[13][x] = L
-          overlay[12][13] = L
+              overlay[y][8] = LACE
+          for x in range(4, 14):
+              overlay[11][x] = SOLE
+          for x in (5, 11):
+              overlay[12][x] = STEEL
+          for x in range(3, 15):
+              overlay[13][x] = EDGE
+          overlay[12][14] = EDGE
           make_png("src/main/resources/assets/iceskates/textures/item/ice_skates_overlay.png", 16, 16, overlay)
 
-          armor_base = [[W]*64 for _ in range(32)]
-          make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1.png", 64, 32, armor_base)
-
-          armor_over = [[T]*64 for _ in range(32)]
+          # 3. Текстура 3D-модели на ногах (слой 1 - окрашиваемый ботинок 64x32 с тенями по швам)
+          armor_base = [[W_MID]*64 for _ in range(32)]
           for y in range(16, 32):
               for x in range(0, 32):
-                  if y >= 26 or x >= 16:
-                      armor_over[y][x] = L
+                  if x % 4 == 0 or y % 4 == 0:
+                      armor_base[y][x] = W_DARK
+                  elif x % 4 == 2:
+                      armor_base[y][x] = W_LIGHT
+          make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1.png", 64, 32, armor_base)
+
+          # 4. Текстура 3D-модели на ногах (слой 2 - шнуровка спереди, тёмная подошва, стальные стойки и лезвие)
+          armor_over = [[T]*64 for _ in range(32)]
+          # Шнуровка на передней грани голенища (x: 4..7, y: 20..26) и носка (x: 18..20, y: 18..21)
+          for y in range(20, 26):
+              armor_over[y][5] = LACE if y % 2 == 0 else LACE_BG
+              armor_over[y][6] = LACE if y % 2 == 0 else LACE_BG
+          for y in range(18, 22):
+              armor_over[y][19] = LACE if y % 2 == 0 else LACE_BG
+          # Подошва и каблук (x: 32..63, y: 16..23)
+          for y in range(16, 24):
+              for x in range(32, 64):
+                  armor_over[y][x] = SOLE
+          # Металлические стойки и лезвие (y: 24..31)
+          for y in range(24, 32):
+              for x in range(0, 64):
+                  if x >= 32 or y >= 26:
+                      armor_over[y][x] = EDGE if y == 31 else STEEL
           make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1_overlay.png", 64, 32, armor_over)
           EOF
 
