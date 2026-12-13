@@ -1,0 +1,88 @@
+package com.example.iceskates;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public class SkatePhysics {
+    private static final Map<Player, Double> SKATE_SPEED = new WeakHashMap<>();
+
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!player.getInventory().getArmor(0).is(IceSkatesMod.ICE_SKATES.get())) {
+            SKATE_SPEED.remove(player);
+            return;
+        }
+
+        BlockState blockUnder = player.level().getBlockState(player.getBlockPosBelowThatAffectsMyMovement());
+        if (!blockUnder.is(BlockTags.ICE) || !player.onGround()) {
+            SKATE_SPEED.remove(player);
+            return;
+        }
+
+        Vec3 motion = player.getDeltaMovement();
+        double actualSpeed = Math.hypot(motion.x, motion.z);
+        if (player.horizontalCollision) SKATE_SPEED.put(player, actualSpeed);
+
+        double currentSpeed = SKATE_SPEED.getOrDefault(player, actualSpeed);
+        double maxSpeed = blockUnder.is(Blocks.BLUE_ICE) ? 0.90 : (blockUnder.is(Blocks.PACKED_ICE) ? 0.76 : 0.66);
+        double pushForce = blockUnder.is(Blocks.BLUE_ICE) ? 0.032 : 0.025;
+
+        float yawRad = (float) Math.toRadians(player.getYHeadRot());
+        Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
+
+        if (player.isShiftKeyDown()) {
+            if (currentSpeed > 0.02) {
+                double brakeSpeed = currentSpeed * 0.91;
+                SKATE_SPEED.put(player, brakeSpeed);
+                Vec3 dir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+                player.setDeltaMovement(dir.x * brakeSpeed, motion.y, dir.z * brakeSpeed);
+
+                if (player.level().isClientSide && brakeSpeed > 0.08 && player.tickCount % 5 == 0) {
+                    player.level().playLocalSound(player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.SNOW_STEP, SoundSource.PLAYERS, 0.4F, 1.35F, false);
+                }
+            } else {
+                SKATE_SPEED.put(player, 0.0);
+                player.setDeltaMovement(0, motion.y, 0);
+            }
+            return;
+        }
+
+        if (player.zza > 0) {
+            double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
+            SKATE_SPEED.put(player, newSpeed);
+            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+            double turnWeight = Math.max(0.026, 0.065 - newSpeed * 0.045);
+            Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
+            player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
+        } else if (currentSpeed > 0.015) {
+            double friction = blockUnder.is(Blocks.BLUE_ICE) ? 0.996 : 0.993;
+            double glideSpeed = currentSpeed * friction;
+            SKATE_SPEED.put(player, glideSpeed);
+            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
+            double turnWeight = Math.max(0.022, 0.055 - glideSpeed * 0.038);
+            Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
+            player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
+        } else {
+            SKATE_SPEED.put(player, 0.0);
+        }
+
+        if (player.level().isClientSide && currentSpeed > 0.25 && player.getRandom().nextFloat() < 0.35F) {
+            player.level().addParticle(ParticleTypes.SNOWFLAKE,
+                    player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.3,
+                    player.getY() + 0.03,
+                    player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.3,
+                    -motion.x * 0.15, 0.03, -motion.z * 0.15);
+        }
+    }
+}
