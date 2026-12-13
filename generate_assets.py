@@ -67,180 +67,60 @@ for y in range(24, 32):
 make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1_overlay.png", 64, 32, aover)
 patterns = {
     "lightning": ("Lightning Pattern", "Узор: Молния", "minecraft:redstone", (
-        "................",
-        "........XXXX....",
-        ".......XXXX.....",
-        "......XXXX......",
-        ".....XXXX.......",
-        "....XXXX........",
-        "...XXXXXXXXXX...",
-        ".......XXXXX....",
-        "......XXXXX.....",
-        ".....XXXXX......",
-        "....XXXXX.......",
-        "...XXXXX........",
-        "..XXXXX.........",
-        ".XXXXX..........",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        "..XX",
+        ".XX.",
+        "XXXX",
+        ".XX.",
+        "XX.."
     )),
     "star": ("Star Pattern", "Узор: Звезда", "minecraft:glowstone_dust", (
-        "................",
-        ".......XX.......",
-        ".......XX.......",
-        "......XXXX......",
-        "......XXXX......",
-        ".XXXXXXXXXXXXXX.",
-        "..XXXXXXXXXXXX..",
-        "...XXXXXXXXXX...",
-        "....XXXXXXXX....",
-        "....XXXXXXXX....",
-        "...XXXX..XXXX...",
-        "..XXXX....XXXX..",
-        ".XXXX......XXXX.",
-        "XX............XX",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        ".XX.",
+        "XXXX",
+        ".XX.",
+        "X..X",
+        "...."
     )),
     "stripes": ("Stripes Pattern", "Узор: Полосы", "minecraft:string", (
-        "................",
-        "................",
-        "XXXXXXXXXXXXXXXX",
-        "XXXXXXXXXXXXXXXX",
-        "................",
-        "................",
-        "XXXXXXXXXXXXXXXX",
-        "XXXXXXXXXXXXXXXX",
-        "................",
-        "................",
-        "XXXXXXXXXXXXXXXX",
-        "XXXXXXXXXXXXXXXX",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        "XXXX",
+        "....",
+        "XXXX",
+        "....",
+        "XXXX"
     )),
     "skull": ("Skull Pattern", "Узор: Череп", "minecraft:bone", (
-        "................",
-        "....XXXXXXXX....",
-        "..XXXXXXXXXXXX..",
-        ".XXXXXXXXXXXXXX.",
-        ".XXXXXXXXXXXXXX.",
-        ".XX...XXXX...XX.",
-        ".XX...XXXX...XX.",
-        ".XXXXXXXXXXXXXX.",
-        "..XXXXX..XXXXX..",
-        "...XXXXXXXXXX...",
-        "....XXXXXXXX....",
-        "....XX.XX.XX....",
-        "....XX.XX.XX....",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        ".XX.",
+        "X..X",
+        "XXXX",
+        ".XX.",
+        "...."
     )),
     "heart": ("Heart Pattern", "Узор: Сердечко", "minecraft:sweet_berries", (
-        "................",
-        "................",
-        "..XXXX....XXXX..",
-        ".XXXXXX..XXXXXX.",
-        "XXXXXXXXXXXXXXXX",
-        "XXXXXXXXXXXXXXXX",
-        "XXXXXXXXXXXXXXXX",
-        ".XXXXXXXXXXXXXX.",
-        "..XXXXXXXXXXXX..",
-        "...XXXXXXXXXX...",
-        "....XXXXXXXX....",
-        ".....XXXXXX.....",
-        "......XXXX......",
-        ".......XX.......",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        "X..X",
+        "XXXX",
+        "XXXX",
+        ".XX.",
+        "...."
     )),
     "feather": ("Feather Pattern", "Узор: Перо", "minecraft:feather", (
-        "................",
-        "...........XXXX.",
-        "..........XXXXXX",
-        ".........XXXX.XX",
-        "........XXXX.XX.",
-        ".......XXXX.XX..",
-        "......XXXX.XX...",
-        ".....XXXX.XX....",
-        "....XXXX.XX.....",
-        "...XXXX.XX......",
-        "..XXXX..........",
-        ".XXXX...........",
-        ".XX.............",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        "..XX",
+        ".XXX",
+        "XXX.",
+        "XX..",
+        "X..."
     )),
     "creeper": ("Creeper Pattern", "Узор: Голова крипера", "minecraft:gunpowder", (
-        "................",
-        ".XXXXXXXXXXXXXX.",
-        ".XXXXXXXXXXXXXX.",
-        ".XX...XXXX...XX.",
-        ".XX...XXXX...XX.",
-        ".XX...XXXX...XX.",
-        ".XXXXXXXXXXXXXX.",
-        ".XXXXX....XXXXX.",
-        ".XXXXX....XXXXX.",
-        ".XXX........XXX.",
-        ".XXX..XXXX..XXX.",
-        ".XXX..XXXX..XXX.",
-        ".XXXXXXXXXXXXXX.",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        "X..X",
+        "....",
+        ".XX.",
+        "XXXX",
+        "X..X"
     )),
     "pumpkin": ("Pumpkin Pattern", "Узор: Тыква", "minecraft:pumpkin", (
-        ".......XX.......",
-        ".......XX.......",
-        "...XXXXXXXXXX...",
-        "..XXXXXXXXXXXX..",
-        ".XXXXXXXXXXXXXX.",
-        ".XXX..XXXX..XXX.",
-        ".XX....XX....XX.",
-        ".XXXXXXXXXXXXXX.",
-        ".XXXXXX..XXXXXX.",
-        ".XX..XXXXXX..XX.",
-        ".XXX........XXX.",
-        "..XXXXXXXXXXXX..",
-        "...XXXXXXXXXX...",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................"
+        ".XX.",
+        "X..X",
+        "XXXX",
+        "X..X",
+        ".XX."
     ))
 }
 
@@ -261,21 +141,25 @@ for pid, (ename, rname, ing, grid) in patterns.items():
     en[f"pattern.iceskates.{pid}"] = ename.replace(" Pattern", "")
     ru[f"pattern.iceskates.{pid}"] = rname.replace("Узор: ", "")
 
+    # Иконка трафарета 16x16 (увеличиваем сетку 4x5 в 2 раза -> 8x10 по центру свитка)
     iover = [[T]*16 for _ in range(16)]
-    for gy in range(8):
-        for gx in range(8):
-            if grid[1 + gy * 14 // 8][gx * 2] == "X":
-                iover[4 + gy][4 + gx] = WL
+    for gy in range(5):
+        for gx in range(4):
+            if grid[gy][gx] == "X":
+                for dy in (0, 1):
+                    for dx in (0, 1):
+                        iover[3 + gy * 2 + dy][4 + gx * 2 + dx] = WL
 
-    apat = [[T]*64 for _ in range(64)]
-    for gy in range(20):
-        for gx in range(16):
+    # Текстура узора 16x16 строго по UV-координатам внешней стороны правого (X=0..3) и левого (X=8..11) ботинка
+    apat = [[T]*16 for _ in range(16)]
+    for gy in range(5):
+        for gx in range(4):
             if grid[gy][gx] == "X":
                 apat[4 + gy][gx] = WL
-                apat[4 + gy][20 + gx] = WL
+                apat[4 + gy][8 + gx] = WL
 
     make_png(f"src/main/resources/assets/iceskates/textures/item/{iid}_overlay.png", 16, 16, iover)
-    make_png(f"src/main/resources/assets/iceskates/textures/models/armor/pattern_{pid}.png", 64, 64, apat)
+    make_png(f"src/main/resources/assets/iceskates/textures/models/armor/pattern_{pid}.png", 16, 16, apat)
     write_json(f"src/main/resources/assets/iceskates/models/item/{iid}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "iceskates:item/pattern_base", "layer1": f"iceskates:item/{iid}_overlay"}})
     write_json(f"src/main/resources/data/iceskates/recipe/{iid}.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": "minecraft:paper"}, {"item": ing}], "result": {"id": f"iceskates:{iid}", "count": 1}})
 
