@@ -61,9 +61,9 @@ for y in range(20, 26):
 for y in range(18, 22): aover[y][19] = LACE if y % 2 == 0 else LBG
 for y in range(16, 24):
     for x in range(32, 64): aover[y][x] = SOLE
-for y in range(24, 32):
+for y in range(23, 32):
     for x in range(0, 64):
-        aover[y][x] = EDGE if y == 31 else STEEL
+        aover[y][x] = EDGE if y >= 30 else STEEL
 make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1_overlay.png", 64, 32, aover)
 patterns = {
     "lightning": ("Lightning Pattern", "Узор: Молния", "minecraft:redstone", (
