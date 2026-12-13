@@ -68,13 +68,13 @@ public class IceSkatesClient {
         });
 
         event.registerLayerDefinition(SKATES_PATTERN_LAYER, () -> {
-            MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.26F), 0.0F);
+            MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.0F), 0.0F);
             PartDefinition root = mesh.getRoot();
             root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                    .texOffs(0, 0).addBox(-2.38F, 6.2F, -2.0F, 0.05F, 5.0F, 4.0F),
+                    .texOffs(0, 0).addBox(-2.44F, 6.2F, -2.0F, 0.05F, 5.0F, 4.0F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                    .texOffs(0, 0).mirror().addBox(2.33F, 6.2F, -2.0F, 0.05F, 5.0F, 4.0F),
+                    .texOffs(0, 0).mirror().addBox(2.39F, 6.2F, -2.0F, 0.05F, 5.0F, 4.0F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
             return LayerDefinition.create(mesh, 16, 16);
         });
