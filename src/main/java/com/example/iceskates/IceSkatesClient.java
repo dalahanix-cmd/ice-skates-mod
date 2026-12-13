@@ -54,8 +54,8 @@ public class IceSkatesClient {
                     .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
-                    .texOffs(0, 26).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
-                    .texOffs(16, 26).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
+                    .texOffs(0, 23).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
+                    .texOffs(20, 24).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
 
             // Левый конёк
@@ -65,8 +65,8 @@ public class IceSkatesClient {
                     .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
-                    .texOffs(0, 26).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
-                    .texOffs(16, 26).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
+                    .texOffs(0, 23).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
+                    .texOffs(20, 24).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
 
             return LayerDefinition.create(mesh, 64, 32);
