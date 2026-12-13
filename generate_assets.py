@@ -63,7 +63,7 @@ for y in range(16, 24):
     for x in range(32, 64): aover[y][x] = SOLE
 for y in range(24, 32):
     for x in range(0, 64):
-        if x >= 32 or y >= 26: aover[y][x] = EDGE if y == 31 else STEEL
+        aover[y][x] = EDGE if y == 31 else STEEL
 make_png("src/main/resources/assets/iceskates/textures/models/armor/skates_layer_1_overlay.png", 64, 32, aover)
 patterns = {
     "lightning": ("Lightning Pattern", "Узор: Молния", "minecraft:redstone", (
@@ -271,7 +271,8 @@ for pid, (ename, rname, ing, grid) in patterns.items():
     for gy in range(20):
         for gx in range(16):
             if grid[gy][gx] == "X":
-                apat[1 + gy][gx] = WL
+                apat[4 + gy][gx] = WL
+                apat[4 + gy][20 + gx] = WL
 
     make_png(f"src/main/resources/assets/iceskates/textures/item/{iid}_overlay.png", 16, 16, iover)
     make_png(f"src/main/resources/assets/iceskates/textures/models/armor/pattern_{pid}.png", 64, 64, apat)
