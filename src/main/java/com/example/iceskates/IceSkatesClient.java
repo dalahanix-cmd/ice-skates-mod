@@ -46,37 +46,43 @@ public class IceSkatesClient {
         event.registerLayerDefinition(SKATES_LAYER, () -> {
             MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.25F), 0.0F);
             PartDefinition root = mesh.getRoot();
+
+            // Правый конёк: ширина лезвия ровно 1.0F, чтобы текстура не обнулялась
             root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                     .texOffs(0, 16).addBox(-2.0F, 6.0F, -2.0F, 4.0F, 5.4F, 4.0F, new CubeDeformation(0.35F))
                     .texOffs(16, 16).addBox(-1.8F, 8.8F, -3.5F, 3.6F, 2.6F, 1.7F, new CubeDeformation(0.25F))
                     .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
-                    .texOffs(0, 26).addBox(-0.35F, 13.5F, -4.1F, 0.7F, 0.9F, 7.0F)
-                    .texOffs(16, 26).addBox(-0.35F, 12.8F, -4.5F, 0.7F, 1.0F, 0.6F),
+                    .texOffs(0, 26).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
+                    .texOffs(16, 26).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
+
+            // Левый конёк
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                     .texOffs(0, 16).mirror().addBox(-2.0F, 6.0F, -2.0F, 4.0F, 5.4F, 4.0F, new CubeDeformation(0.35F))
                     .texOffs(16, 16).mirror().addBox(-1.8F, 8.8F, -3.5F, 3.6F, 2.6F, 1.7F, new CubeDeformation(0.25F))
                     .texOffs(32, 16).addBox(-2.2F, 11.4F, -3.7F, 4.4F, 0.9F, 6.0F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, -2.7F, 1.2F, 1.2F, 1.2F)
                     .texOffs(32, 24).addBox(-0.6F, 12.3F, 0.9F, 1.2F, 1.2F, 1.2F)
-                    .texOffs(0, 26).addBox(-0.35F, 13.5F, -4.1F, 0.7F, 0.9F, 7.0F)
-                    .texOffs(16, 26).addBox(-0.35F, 12.8F, -4.5F, 0.7F, 1.0F, 0.6F),
+                    .texOffs(0, 26).addBox(-0.5F, 13.5F, -4.1F, 1.0F, 1.0F, 7.0F)
+                    .texOffs(16, 26).addBox(-0.5F, 12.7F, -4.6F, 1.0F, 1.0F, 1.0F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
+
             return LayerDefinition.create(mesh, 64, 32);
         });
 
+        // Слой накладки узора: коробка 4x5x4 сдвинута так, чтобы снаружи выступала только внешняя грань
         event.registerLayerDefinition(SKATES_PATTERN_LAYER, () -> {
             MeshDefinition mesh = HumanoidModel.createMesh(new CubeDeformation(0.0F), 0.0F);
             PartDefinition root = mesh.getRoot();
             root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                    .texOffs(0, 0).addBox(-2.44F, 6.2F, -2.0F, 1.0F, 5.0F, 4.0F),
+                    .texOffs(0, 0).addBox(-2.42F, 6.2F, -2.0F, 4.0F, 5.0F, 4.0F),
                     PartPose.offset(-1.9F, 12.0F, 0.0F));
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                    .texOffs(0, 0).mirror().addBox(1.44F, 6.2F, -2.0F, 1.0F, 5.0F, 4.0F),
+                    .texOffs(0, 0).mirror().addBox(-1.58F, 6.2F, -2.0F, 4.0F, 5.0F, 4.0F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
-            return LayerDefinition.create(mesh, 64, 64);
+            return LayerDefinition.create(mesh, 16, 16);
         });
     }
 
