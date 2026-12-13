@@ -155,8 +155,8 @@ for pid, (ename, rname, ing, grid) in patterns.items():
     for gy in range(5):
         for gx in range(4):
             if grid[gy][gx] == "X":
-                apat[4 + gy][gx] = WL
-                apat[4 + gy][8 + gx] = WL
+                apat[4 + gy][3 - gx] = WL
+                apat[4 + gy][11 - gx] = WL
 
     make_png(f"src/main/resources/assets/iceskates/textures/item/{iid}_overlay.png", 16, 16, iover)
     make_png(f"src/main/resources/assets/iceskates/textures/models/armor/pattern_{pid}.png", 16, 16, apat)
