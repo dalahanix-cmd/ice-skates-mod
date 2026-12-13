@@ -281,4 +281,3 @@ for pid, (ename, rname, ing, grid) in patterns.items():
 write_json("src/main/resources/data/minecraft/tags/item/dyeable.json", {"replace": False, "values": dyeable})
 write_json("src/main/resources/assets/iceskates/lang/en_us.json", en)
 write_json("src/main/resources/assets/iceskates/lang/ru_ru.json", ru)
-EOF
