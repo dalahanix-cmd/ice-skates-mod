@@ -1,8 +1,13 @@
 package com.example.iceskates;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -12,8 +17,13 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -35,11 +45,11 @@ import java.util.WeakHashMap;
 public class IceSkatesMod {
     public static final String MODID = "iceskates";
 
-    // Храним реальную скорость наката для каждого игрока, чтобы Minecraft не гасил её своим трением
     private static final Map<Player, Double> SKATE_SPEED = new WeakHashMap<>();
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
 
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SKATES_MATERIAL = ARMOR_MATERIALS.register("skates",
             () -> new ArmorMaterial(
@@ -61,12 +71,53 @@ public class IceSkatesMod {
                     0.0F
             ));
 
+    // Коньки с отображением названия и цвета нанесённого узора в описании
     public static final DeferredItem<ArmorItem> ICE_SKATES = ITEMS.register("ice_skates",
-            () -> new ArmorItem(SKATES_MATERIAL, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(15))));
+            () -> new ArmorItem(SKATES_MATERIAL, ArmorItem.Type.BOOTS, new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(15))) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                    super.appendHoverText(stack, context, tooltip, flag);
+                    CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+                    if (data != null) {
+                        CompoundTag tag = data.copyTag();
+                        if (tag.contains("SkatePattern")) {
+                            String patternId = tag.getString("SkatePattern");
+                            int color = tag.contains("SkatePatternColor") ? (tag.getInt("SkatePatternColor") & 0xFFFFFF) : 0xFFEE00;
+                            Component patternName = Component.translatable("pattern.iceskates." + patternId)
+                                    .withStyle(Style.EMPTY.withColor(color));
+                            tooltip.add(Component.translatable("tooltip.iceskates.pattern", patternName)
+                                    .withStyle(ChatFormatting.GRAY));
+                        }
+                    }
+                }
+            });
+
+    // 8 трафаретов-узоров
+    public static final DeferredItem<SkatePatternItem> PATTERN_LIGHTNING = registerPattern("lightning");
+    public static final DeferredItem<SkatePatternItem> PATTERN_STAR = registerPattern("star");
+    public static final DeferredItem<SkatePatternItem> PATTERN_STRIPES = registerPattern("stripes");
+    public static final DeferredItem<SkatePatternItem> PATTERN_SKULL = registerPattern("skull");
+    public static final DeferredItem<SkatePatternItem> PATTERN_HEART = registerPattern("heart");
+    public static final DeferredItem<SkatePatternItem> PATTERN_FEATHER = registerPattern("feather");
+    public static final DeferredItem<SkatePatternItem> PATTERN_CREEPER = registerPattern("creeper");
+    public static final DeferredItem<SkatePatternItem> PATTERN_PUMPKIN = registerPattern("pumpkin");
+
+    public static final List<DeferredItem<SkatePatternItem>> ALL_PATTERNS = List.of(
+            PATTERN_LIGHTNING, PATTERN_STAR, PATTERN_STRIPES, PATTERN_SKULL,
+            PATTERN_HEART, PATTERN_FEATHER, PATTERN_CREEPER, PATTERN_PUMPKIN
+    );
+
+    private static DeferredItem<SkatePatternItem> registerPattern(String name) {
+        return ITEMS.register("pattern_" + name, () -> new SkatePatternItem(name, new Item.Properties().stacksTo(16)));
+    }
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SkatePatternRecipe>> SKATE_PATTERN_SERIALIZER =
+            RECIPE_SERIALIZERS.register("skate_pattern", () -> new SimpleCraftingRecipeSerializer<>(SkatePatternRecipe::new));
 
     public IceSkatesMod(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
         ARMOR_MATERIALS.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(this::addCreative);
         NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
@@ -75,6 +126,9 @@ public class IceSkatesMod {
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT || event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ICE_SKATES);
+            for (DeferredItem<SkatePatternItem> pattern : ALL_PATTERNS) {
+                event.accept(pattern);
+            }
         }
     }
 
@@ -94,7 +148,6 @@ public class IceSkatesMod {
         Vec3 motion = player.getDeltaMovement();
         double actualSpeed = Math.hypot(motion.x, motion.z);
 
-        // Если игрок врезался в стену или блок — сбрасываем накопленную скорость
         if (player.horizontalCollision) {
             SKATE_SPEED.put(player, actualSpeed);
         }
@@ -107,7 +160,6 @@ public class IceSkatesMod {
         float yawRad = (float) Math.toRadians(player.getYHeadRot());
         Vec3 lookDir = new Vec3(-Math.sin(yawRad), 0, Math.cos(yawRad)).normalize();
 
-        // 1. Торможение на Shift
         if (player.isShiftKeyDown()) {
             if (currentSpeed > 0.02) {
                 double brakeSpeed = currentSpeed * 0.91;
@@ -140,40 +192,7 @@ public class IceSkatesMod {
             return;
         }
 
-        // 2. Разгон на W + тяжёлые широкие повороты мышью
         if (player.zza > 0) {
             double newSpeed = Math.min(maxSpeed, currentSpeed + pushForce);
             SKATE_SPEED.put(player, newSpeed);
 
-            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
-            double turnWeight = Math.max(0.026, 0.065 - newSpeed * 0.045);
-            Vec3 blendedDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
-
-            player.setDeltaMovement(blendedDir.x * newSpeed, motion.y, blendedDir.z * newSpeed);
-        } else if (currentSpeed > 0.015) {
-            // 3. Настоящий долгий накат по инерции после отпускания W
-            double friction = blockUnder.is(Blocks.BLUE_ICE) ? 0.996 : 0.993;
-            double glideSpeed = currentSpeed * friction;
-            SKATE_SPEED.put(player, glideSpeed);
-
-            Vec3 currentDir = actualSpeed > 0.005 ? new Vec3(motion.x / actualSpeed, 0, motion.z / actualSpeed) : lookDir;
-            double turnWeight = Math.max(0.022, 0.055 - glideSpeed * 0.038);
-            Vec3 glideDir = currentDir.scale(1.0 - turnWeight).add(lookDir.scale(turnWeight)).normalize();
-
-            player.setDeltaMovement(glideDir.x * glideSpeed, motion.y, glideDir.z * glideSpeed);
-        } else {
-            SKATE_SPEED.put(player, 0.0);
-        }
-
-        // Лёгкая снежная пыль при скольжении
-        if (player.level().isClientSide && currentSpeed > 0.25 && player.getRandom().nextFloat() < 0.35F) {
-            player.level().addParticle(
-                    ParticleTypes.SNOWFLAKE,
-                    player.getX() + (player.getRandom().nextDouble() - 0.5) * 0.3,
-                    player.getY() + 0.03,
-                    player.getZ() + (player.getRandom().nextDouble() - 0.5) * 0.3,
-                    -motion.x * 0.15, 0.03, -motion.z * 0.15
-            );
-        }
-    }
-}
