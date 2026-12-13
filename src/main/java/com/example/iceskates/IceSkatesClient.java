@@ -76,7 +76,7 @@ public class IceSkatesClient {
             root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                     .texOffs(0, 0).mirror().addBox(2.39F, 6.2F, -2.0F, 0.05F, 5.0F, 4.0F),
                     PartPose.offset(1.9F, 12.0F, 0.0F));
-            return LayerDefinition.create(mesh, 16, 16);
+            return LayerDefinition.create(mesh, 64, 64);
         });
     }
 
